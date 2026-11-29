@@ -59,3 +59,5 @@ nav button.active{background:#cb0c38;color:white}
 @media(max-width:650px){.pdf-table,.pdf-table tbody,.pdf-table tr,.pdf-table td{display:block;width:100%;min-width:0;box-sizing:border-box}.pdf-table thead{display:none}.pdf-table tr{border:1px solid #ccd4df;border-radius:12px;margin:10px 0;padding:10px}.pdf-table td{display:flex;align-items:center;justify-content:space-between;gap:10px;white-space:normal;border:0;padding:5px}.pdf-table td:before{font-weight:600;flex:0 0 40%;content:attr(data-label)}.pdf-table td input,.pdf-table td select{min-width:0;width:55%}.pdf-scroll{overflow:visible}}
 
 .danger-dog{color:#b20b35;border-color:#b20b35}.danger-dog:disabled{opacity:.45}
+
+.pdf-import,.panel,.wrap{min-width:0} #newImport{white-space:normal;max-width:100%;overflow-wrap:anywhere} dialog button{white-space:normal;max-width:100%} @media(max-width:650px){.pdf-table td{min-width:0!important}.pdf-import button{white-space:normal;max-width:100%} .pdf-import input{min-width:0}}
