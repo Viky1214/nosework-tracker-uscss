@@ -4,7 +4,8 @@ const $=id=>document.getElementById(id);
 const LEVELS=['Novice','Intermédiaire','Avancé','Senior','Master'];
 const EX=['Intérieur','Extérieur','Véhicules','Contenants'];
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
-const parseTime=s=>{const m=String(s||'').match(/(\d{1,2})\s*[:;,]\s*(\d{2})\s*["'.,:]\s*(\d{2})/);return m?`${Number(m[1])}:${m[2]},${m[3]}`:''};
+const timePattern=/(?:^|(?<![\d.,]))(\d{1,2})\s*[:;,.]\s*([0-5]\d)\s*["'.,:]\s*(\d{2})(?!\d)/;
+const parseTime=s=>{const m=String(s||'').match(timePattern);return m?`${Number(m[1])}:${m[2]},${m[3]}`:''};
 const seconds=t=>{const m=t.match(/(\d+):(\d{2}),(\d{2})/);return m?Number(m[1])*60+Number(m[2])+Number(m[3])/100:Infinity};
 const months=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
 const french=['janvier','fevrier','mars','avril','mai','juin','juillet','aout','septembre','octobre','novembre','decembre'];
@@ -31,7 +32,7 @@ function parsePrinted(text,date,event){
  const out=[];let block=[],exercise='',headingDate=date,headingEvent=event;
  const aliases={interior:'Intérieur',interlor:'Intérieur',interiof:'Intérieur',exterior:'Extérieur',vehicle:'Véhicules',vehicles:'Véhicules',container:'Contenants',containers:'Contenants'};
  const levels=[['novice','Novice'],['intermediate','Intermédiaire'],['advanced','Avancé'],['senior','Senior'],['master','Master']];
- function flush(){if(!block.length)return;const line=block.join(' '),l=norm(line);const level=levels.find(x=>new RegExp('\\b'+x[0]+'\\b').test(l))?.[1]||'';const time=parseTime(line);const tm=line.match(/\d{1,2}\s*[:;,]\s*\d{2}\s*["'.,:]\s*\d{2}/);const tail=tm?line.slice(tm.index+tm[0].length):line.replace(/^.*?\bNo\b/i,'');const points=tail.match(/\b(\d{1,3}[.,]\d{2})\b/)?.[1]||'';const q=tail.match(/\b(NQ|Q)\b/i);out.push({date:headingDate,event:headingEvent,level,exercise,attempt:'',qualified:q?q[1].toUpperCase()==='Q':null,time,rank:'',participants:'',points,source:'Photo',anonymous:true});block=[];}
+ function flush(){if(!block.length)return;const line=block.join(' '),l=norm(line);const level=levels.find(x=>new RegExp('\\b'+x[0]+'\\b').test(l))?.[1]||'';const time=parseTime(line);const tm=line.match(timePattern);const tail=tm?line.slice(tm.index+tm[0].length):line.replace(/^.*?\bNo\b/i,'');const points=tail.match(/\b(\d{1,4}\s*[.,]\s*\d{2})\b/)?.[1]?.replace(/\s/g,'')||'';const q=tail.match(/\b(NQ|Q)\b/i);out.push({date:headingDate,event:headingEvent,level,exercise,attempt:'',qualified:q?q[1].toUpperCase()==='Q':null,time,rank:'',participants:'',points,source:'Photo',anonymous:true});block=[];}
  for(const raw of String(text).split(/\r?\n/)){const line=raw.trim();if(!line)continue;if(/classic|variable|classique/i.test(line)&&dateFrom(line)){flush();headingDate=dateFrom(line);headingEvent=line.replace(/,?\s*FR\s+.*$/i,'').trim();continue}const m=norm(line).match(/\b(interior|interlor|interiof|exterior|vehicles?|containers?)\b/);const rowLike=/\bNo\b/i.test(line)&&(parseTime(line)||/\b\d{1,3}[.,]\d{2}\b/.test(line));if(m||rowLike){flush();exercise=m?aliases[m[1]]:'';block=[line]}else if(block.length)block.push(line)}flush();return out;
 }
 window.parsePrinted=parsePrinted;
@@ -58,7 +59,7 @@ const status=$('pdfImportStatus'),preview=$('pdfPreview'),file=$('pdfFile');
 const escapeHTML=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function showPreview(){
  const awards=[...new Set(candidates.filter(r=>r.eventAward).map(r=>r.date+' · '+r.event+' — '+r.eventAward))];
-  preview.innerHTML=awards.map(a=>'<p class="event-award">'+escapeHTML(a)+'</p>').join('')+'<div class="pdf-scroll"><table class="pdf-table"><thead><tr><th>Date / Concours</th><th>Niveau</th><th>Exercice</th><th>Q/NQ</th><th>Temps</th><th>Rang</th><th>Participants</th><th>Points / Distinction</th><th>État</th></tr></thead><tbody>'+candidates.map((r,i)=>`<tr><td>${r.date} · ${escapeHTML(r.event)}</td><td>${r.source==='Photo'?`<select data-i="${i}" data-field="level">${['',...LEVELS].map(x=>`<option value="${x}" ${x===r.level?'selected':''}>${x||'À vérifier / Check'}</option>`).join('')}</select>`:r.level}</td><td>${r.source==='Photo'?`<select data-i="${i}" data-field="exercise">${['',...EX].map(x=>`<option value="${x}" ${x===r.exercise?'selected':''}>${x||'À vérifier / Check'}</option>`).join('')}</select>`:r.exercise} ${r.attempt||''}</td><td>${(r.qualified===null||r.source==='Photo')?`<select data-i="${i}" data-field="qualified"><option value="" ${r.qualified===null?'selected':''}>À vérifier / Check</option><option value="true" ${r.qualified===true?'selected':''}>Q</option><option value="false" ${r.qualified===false?'selected':''}>NQ</option></select>`:r.qualified?'Q':'NQ'}</td><td><input data-i="${i}" data-field="time" value="${r.time}" aria-label="Temps ${r.exercise}"></td><td><input data-i="${i}" data-field="rank" value="${r.rank}" type="number" min="1" aria-label="Rang ${r.exercise}"></td><td><input data-i="${i}" data-field="participants" value="${r.participants}" type="number" min="1" aria-label="Participants ${r.exercise}"></td><td>${escapeHTML(r.points)} ${escapeHTML(r.distinction)}</td><td>${resultStatus(r)}</td></tr>`).join('')+'</tbody></table></div>';
+  preview.innerHTML=awards.map(a=>'<p class="event-award">'+escapeHTML(a)+'</p>').join('')+'<div class="pdf-scroll"><table class="pdf-table"><thead><tr><th>Date / Concours</th><th>Niveau</th><th>Exercice</th><th>Q/NQ</th><th>Temps</th><th>Rang</th><th>Participants</th><th>Points / Distinction</th><th>État</th></tr></thead><tbody>'+candidates.map((r,i)=>`<tr><td>${r.date} · ${escapeHTML(r.event)}</td><td>${r.source==='Photo'?`<select data-i="${i}" data-field="level">${['',...LEVELS].map(x=>`<option value="${x}" ${x===r.level?'selected':''}>${x||'À vérifier / Check'}</option>`).join('')}</select>`:r.level}</td><td>${r.source==='Photo'?`<select data-i="${i}" data-field="exercise">${['',...EX].map(x=>`<option value="${x}" ${x===r.exercise?'selected':''}>${x||'À vérifier / Check'}</option>`).join('')}</select>`:r.exercise} ${r.attempt||''}</td><td>${(r.qualified===null||r.source==='Photo')?`<select data-i="${i}" data-field="qualified"><option value="" ${r.qualified===null?'selected':''}>À vérifier / Check</option><option value="true" ${r.qualified===true?'selected':''}>Q</option><option value="false" ${r.qualified===false?'selected':''}>NQ</option></select>`:r.qualified?'Q':'NQ'}</td><td><input data-i="${i}" data-field="time" value="${r.time}" aria-label="Temps ${r.exercise}"></td><td><input data-i="${i}" data-field="rank" value="${r.rank}" type="number" min="1" aria-label="Rang ${r.exercise}"></td><td><input data-i="${i}" data-field="participants" value="${r.participants}" type="number" min="1" aria-label="Participants ${r.exercise}"></td><td><input data-i="${i}" data-field="points" inputmode="decimal" value="${escapeHTML(r.points)}" aria-label="Points"><small class="points-warning" style="color:#b45309"></small> ${escapeHTML(r.distinction)}</td><td>${resultStatus(r)}</td></tr>`).join('')+'</tbody></table></div>';
   preview.querySelectorAll('tbody tr').forEach(tr=>Array.from(tr.cells).forEach((td,i)=>td.dataset.label=['Date / Concours','Niveau','Exercice','Q/NQ','Temps','Rang','Participants','Points','État'][i]));
   refreshStatuses();
 }
@@ -105,6 +106,7 @@ function possibleDuplicate(a,b){
  const stripTest=s=>eventKey(s).replace(/(?:^| )test$/,'').trim();
  return (stripTest(a.event)===stripTest(b.event)||stripTest(a.event).startsWith(stripTest(b.event)+' ')||stripTest(b.event).startsWith(stripTest(a.event)+' '))&&(!a.attempt||!b.attempt||a.attempt===b.attempt);
 }
+function invalidPoints(r){const p=String(r.points??'').trim();return p!==''&&(!/^\d+(?:[.,]\d{1,2})?$/.test(p)||Number(p.replace(',','.'))>100);}
 function resultStatus(r){
  if(!r.level||!r.exercise||!/^\d+:[0-5]\d,\d{2}$/.test(r.time)||r.qualified===null||!r.date||!r.event)return 'À vérifier / Check';
  if(state.results.some(x=>sameResult(x,r)))return 'Déjà présent';
@@ -113,8 +115,8 @@ function resultStatus(r){
  return 'Nouveau';
 }
 function refreshStatuses(){
- preview.querySelectorAll('tbody tr').forEach((row,i)=>{const value=resultStatus(candidates[i]);const cell=row.cells[8];if(cell.textContent!==value&&cell.textContent!==(window.tr?.(value)||value))cell.textContent=value;});
- $('pdfSave').disabled=!!$('pdfSave').dataset.saving||candidates.some(r=>resultStatus(r)==='À vérifier / Check')||!candidates.some(r=>resultStatus(r)==='Nouveau');
+ preview.querySelectorAll('tbody tr').forEach((row,i)=>{const value=resultStatus(candidates[i]);const warning=row.querySelector('.points-warning');const bad=invalidPoints(candidates[i]);const msg=bad?'Points hors plage (0–100) / Points out of range (0–100)':'';if(warning&&warning.textContent!==msg)warning.textContent=msg;row.querySelector('[data-field=points]')?.setAttribute('aria-invalid',String(bad));const cell=row.cells[8];if(cell.textContent!==value&&cell.textContent!==(window.tr?.(value)||value))cell.textContent=value;});
+ $('pdfSave').disabled=!!$('pdfSave').dataset.saving||candidates.some(r=>resultStatus(r)==='À vérifier / Check')||candidates.some(r=>resultStatus(r)==='Nouveau'&&invalidPoints(r))||!candidates.some(r=>resultStatus(r)==='Nouveau');
 }
 function editCandidate(e){const input=e.target;if(!input.matches('input[data-i],select[data-i]'))return;const r=candidates[Number(input.dataset.i)];if(!r)return;const field=input.dataset.field;r[field]=field==='qualified'?(input.value===''?null:input.value==='true'):input.value.trim();if(field==='time'&&e.type==='change'){const t=parseTime(r.time);if(t&&/^\d+:[0-5]\d,\d{2}$/.test(t)){r.time=t;input.value=t;}}refreshStatuses();}
 preview.addEventListener('input',editCandidate);preview.addEventListener('change',editCandidate);
@@ -128,6 +130,7 @@ $('pdfSave').addEventListener('click',async()=>{
  const invalid=candidates.find(r=>r.time&&!/^\d+:[0-5]\d,\d{2}$/.test(r.time));
  if(invalid){status.textContent='Corrige les temps au format mm:ss,cc avant de valider.';return}
  const incoming=candidates.filter(r=>resultStatus(r)==='Nouveau');
+ if(incoming.some(invalidPoints)){status.textContent='Corrigez les points hors plage (0–100) / Correct points out of range (0–100).';return;}
  const potential=candidates.filter(r=>resultStatus(r)==='Doublon potentiel').length;
  if(!incoming.length){status.textContent=potential?`${potential} doublon(s) potentiel(s) non importé(s). Vérifie le nom du concours ou saisis manuellement les résultats s’il s’agit d’un autre concours.`:'Tous les résultats existent déjà. Aucun doublon ajouté.';return}
  if(potential&&!confirm(`${potential} doublon(s) potentiel(s) seront exclus de cet import. Continuer avec ${incoming.length} résultat(s) clairement nouveaux ?`))return;
