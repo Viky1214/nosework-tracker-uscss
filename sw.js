@@ -1,1 +1,8 @@
-const CACHE='nosework-public-shell-300rc6';const SHELL=['./index.html','./style.css','./app.js','./pdf-import.js','./mobile.js','./scanner.js','./i18n.js','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL))));self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('nosework-public-shell-')&&k!==CACHE).map(k=>caches.delete(k))))));self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin||!u.pathname.startsWith(new URL(self.registration.scope).pathname))return;if(e.request.mode==='navigate'){e.respondWith(fetch(e.request).catch(()=>caches.match('./index.html')));return}if(!SHELL.some(p=>new URL(p,self.registration.scope).pathname===u.pathname))return;e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)));});
+// Retire the obsolete root service worker without touching app data or caches.
+self.addEventListener('install', e => e.waitUntil(self.skipWaiting()));
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  await self.registration.unregister();
+  const root = new URL(self.registration.scope);
+  const windows = await self.clients.matchAll({type:'window',includeUncontrolled:true});
+  await Promise.allSettled(windows.filter(c => {const u = new URL(c.url); return u.origin === root.origin && (u.pathname === root.pathname || u.pathname === root.pathname+'index.html');}).map(c => c.navigate(new URL('app/',root).href)));
+})()));
