@@ -60,7 +60,7 @@ function showPreview(){
  const awards=[...new Set(candidates.filter(r=>r.eventAward).map(r=>r.date+' · '+r.event+' — '+r.eventAward))];
   preview.innerHTML=awards.map(a=>'<p class="event-award">'+escapeHTML(a)+'</p>').join('')+'<div class="pdf-scroll"><table class="pdf-table"><thead><tr><th>Date / Concours</th><th>Niveau</th><th>Exercice</th><th>Q/NQ</th><th>Temps</th><th>Rang</th><th>Participants</th><th>Points / Distinction</th><th>État</th></tr></thead><tbody>'+candidates.map((r,i)=>`<tr><td>${r.date} · ${escapeHTML(r.event)}</td><td>${r.source==='Photo'?`<select data-i="${i}" data-field="level">${['',...LEVELS].map(x=>`<option value="${x}" ${x===r.level?'selected':''}>${x||'À vérifier / Check'}</option>`).join('')}</select>`:r.level}</td><td>${r.source==='Photo'?`<select data-i="${i}" data-field="exercise">${['',...EX].map(x=>`<option value="${x}" ${x===r.exercise?'selected':''}>${x||'À vérifier / Check'}</option>`).join('')}</select>`:r.exercise} ${r.attempt||''}</td><td>${(r.qualified===null||r.source==='Photo')?`<select data-i="${i}" data-field="qualified"><option value="" ${r.qualified===null?'selected':''}>À vérifier / Check</option><option value="true" ${r.qualified===true?'selected':''}>Q</option><option value="false" ${r.qualified===false?'selected':''}>NQ</option></select>`:r.qualified?'Q':'NQ'}</td><td><input data-i="${i}" data-field="time" value="${r.time}" aria-label="Temps ${r.exercise}"></td><td><input data-i="${i}" data-field="rank" value="${r.rank}" type="number" min="1" aria-label="Rang ${r.exercise}"></td><td><input data-i="${i}" data-field="participants" value="${r.participants}" type="number" min="1" aria-label="Participants ${r.exercise}"></td><td>${escapeHTML(r.points)} ${escapeHTML(r.distinction)}</td><td>${resultStatus(r)}</td></tr>`).join('')+'</tbody></table></div>';
   preview.querySelectorAll('tbody tr').forEach(tr=>Array.from(tr.cells).forEach((td,i)=>td.dataset.label=['Date / Concours','Niveau','Exercice','Q/NQ','Temps','Rang','Participants','Points','État'][i]));
-  $('pdfSave').disabled=!candidates.some(r=>['Nouveau','À vérifier / Check'].includes(resultStatus(r)));
+  refreshStatuses();
 }
 let cache=null, busy=false, cancelled=false, worker=null;
 $('newImport').onclick=()=>{if(busy||$('pdfSave').dataset.saving)return;candidates=[];candidateDogId=null;cache=null;preview.innerHTML='';status.textContent='';$('pdfSave').disabled=true;for(const id of ['uscssText','imageFiles','cameraFile','pdfFile','pdfEvent','pdfDate'])$(id).value='';status.textContent='Formulaire d’importation réinitialisé.';};
@@ -106,11 +106,18 @@ function possibleDuplicate(a,b){
  return (stripTest(a.event)===stripTest(b.event)||stripTest(a.event).startsWith(stripTest(b.event)+' ')||stripTest(b.event).startsWith(stripTest(a.event)+' '))&&(!a.attempt||!b.attempt||a.attempt===b.attempt);
 }
 function resultStatus(r){
- if(!r.level||!r.exercise||!r.time||r.qualified===null)return 'À vérifier / Check';
+ if(!r.level||!r.exercise||!/^\d+:[0-5]\d,\d{2}$/.test(r.time)||r.qualified===null||!r.date||!r.event)return 'À vérifier / Check';
  if(state.results.some(x=>sameResult(x,r)))return 'Déjà présent';
  if(state.results.some(x=>possibleDuplicate(x,r)))return 'Doublon potentiel';
+ if(candidates.some(x=>x!==r&&sameResult(x,r)))return 'Doublon potentiel';
  return 'Nouveau';
 }
+function refreshStatuses(){
+ preview.querySelectorAll('tbody tr').forEach((row,i)=>{const value=resultStatus(candidates[i]);const cell=row.cells[8];if(cell.textContent!==value&&cell.textContent!==(window.tr?.(value)||value))cell.textContent=value;});
+ $('pdfSave').disabled=!!$('pdfSave').dataset.saving||candidates.some(r=>resultStatus(r)==='À vérifier / Check')||!candidates.some(r=>resultStatus(r)==='Nouveau');
+}
+function editCandidate(e){const input=e.target;if(!input.matches('input[data-i],select[data-i]'))return;const r=candidates[Number(input.dataset.i)];if(!r)return;const field=input.dataset.field;r[field]=field==='qualified'?(input.value===''?null:input.value==='true'):input.value.trim();if(field==='time'&&e.type==='change'){const t=parseTime(r.time);if(t&&/^\d+:[0-5]\d,\d{2}$/.test(t)){r.time=t;input.value=t;}}refreshStatuses();}
+preview.addEventListener('input',editCandidate);preview.addEventListener('change',editCandidate);
 $('pdfSave').addEventListener('click',async()=>{
  if(!candidates.length)return;
  if(!candidateDogId||candidateDogId!==window.getSelectedDogId?.()){
