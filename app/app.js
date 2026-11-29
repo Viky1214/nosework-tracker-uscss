@@ -12,8 +12,8 @@ const dogsCol=()=>collection(db,'users',user.uid,'dogs');
 const resultsCol=()=>collection(db,'users',user.uid,'dogs',dogId,'results');
 const ready=()=>!!user&&!!dogId&&!loading&&!deleting;
 const show=(id,visible)=>$(id).classList.toggle('hidden',!visible);
-for(const id of ['level','entryLevel'])$(id).innerHTML=LEVELS.map(x=>`<option>${x}</option>`).join('');
-$('exercise').innerHTML=EX.map(x=>`<option>${x}</option>`).join('');
+for(const id of ['level','entryLevel'])$(id).innerHTML=LEVELS.map(x=>`<option value="${x}">${x}</option>`).join('');
+$('exercise').innerHTML=EX.map(x=>`<option value="${x}">${x}</option>`).join('');
 const embedded=/FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Messenger|Line|; wv\)/i.test(navigator.userAgent);
 if(embedded){$('browserHelp').hidden=false;$('googleLogin').disabled=true;}
 $('copyLink').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);status('Lien copié. Ouvrez Safari ou Chrome.')}catch{prompt('Copiez ce lien dans Safari ou Chrome',location.href)}};
