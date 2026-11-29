@@ -53,3 +53,11 @@ nav button.active{background:#cb0c38;color:white}
 /* v2.4.2 : les pictogrammes SVG de app.js remplacent les anciens symboles CSS. */
 .exercise::before { display: none !important; content: none !important; }
 .exercise { padding-left: 0; }
+
+#uscssText{width:100%;box-sizing:border-box;min-height:120px;font:inherit;padding:10px} #browserHelp{overflow-wrap:anywhere} .pdf-scroll{overflow-x:auto} button:disabled{opacity:.55;cursor:not-allowed}
+#installPanel[hidden],#installHelp[hidden],#offlineNotice[hidden],#installApp[hidden]{display:none} .event-award{padding:10px;border-left:3px solid #092f77;background:#edf2fa;overflow-wrap:anywhere}.pdf-table td:last-child{min-width:100px}.pdf-table td:first-child{min-width:125px}.pdf-table td:nth-child(2){min-width:100px}.pdf-table td:nth-child(3){min-width:95px}@media(max-width:600px){input,select,textarea{font-size:16px!important;max-width:100%}button{min-height:44px}.pdf-import{padding:10px}.pdf-scroll{max-width:100%}.pdf-table{min-width:760px} .record{flex-wrap:wrap} #installApp{width:100%}}
+@media(max-width:650px){.pdf-table,.pdf-table tbody,.pdf-table tr,.pdf-table td{display:block;width:100%;min-width:0;box-sizing:border-box}.pdf-table thead{display:none}.pdf-table tr{border:1px solid #ccd4df;border-radius:12px;margin:10px 0;padding:10px}.pdf-table td{display:flex;align-items:center;justify-content:space-between;gap:10px;white-space:normal;border:0;padding:5px}.pdf-table td:before{font-weight:600;flex:0 0 40%;content:attr(data-label)}.pdf-table td input,.pdf-table td select{min-width:0;width:55%}.pdf-scroll{overflow:visible}}
+
+.danger-dog{color:#b20b35;border-color:#b20b35}.danger-dog:disabled{opacity:.45}
+
+.pdf-import,.panel,.wrap{min-width:0} #newImport{white-space:normal;max-width:100%;overflow-wrap:anywhere} dialog button{white-space:normal;max-width:100%} @media(max-width:650px){.pdf-table td{min-width:0!important}.pdf-import button{white-space:normal;max-width:100%} .pdf-import input{min-width:0}}
